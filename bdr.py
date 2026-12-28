@@ -206,14 +206,17 @@ def send(replies_path, triage_path, approve, really):
                                                     "subject": subject, "body": {"text": draft, "html": html(draft)}})
         else:
             print(f"#{i} {r['lead']}: {cat}, no reply")
+        entry = {"lead": r["lead"], "received": r["received"], **{k: v for k, v in t.items() if k != "id"}}
+        if really and draft:
+            mark(r["id"], entry)  # the email is out: a failed status call below must not send it again
         interest = CATEGORIES[cat][1]
         if interest is not None:
             print(f"    interest status {interest} ({cat})")
             if really:
                 instantly("POST", "/leads/update-interest-status",
                           {"lead_email": r["lead"], "interest_value": interest, "campaign_id": r["campaign"]})
-        if really:
-            mark(r["id"], {"lead": r["lead"], "received": r["received"], **{k: v for k, v in t.items() if k != "id"}})
+        if really and not draft:
+            mark(r["id"], entry)
         done += 1
     print(f"{done} handled" + ("" if really else " (dry run: add --send)"))
 
